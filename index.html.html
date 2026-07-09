@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EFEAE0">
+<title>Register — Office Workflow Tracker</title>
+<style>
+  :root{
+    --ink: #6B7A99;
+    --ink-deep: #4A5A78;
+    --bg-page: #EFEAE0;
+    --paper: #FFFFFF;
+    --paper-dim: #F3EFE6;
+    --rule: #DCD4C0;
+    --brass: #B08D57;
+    --brass-bright: #9C7A46;
+    --wax-red: #9C3B2E;
+    --seal-green: #3F6B4A;
+    --ink-text: #2A2A28;
+    --muted: #7A7568;
+    --muted-on-header: #8A8578;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: var(--bg-page);
+    color: var(--ink-text);
+    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+
+  .app-shell{
+    display:flex;
+    align-items:flex-start;
+    gap: 22px;
+  }
+  .sidebar{
+    width: 190px;
+    flex-shrink: 0;
+    display:flex;
+    flex-direction: column;
+    gap: 8px;
+    position: sticky;
+    top: 20px;
+  }
+  .sidebar .btn{ width:100%; text-align:left; }
+  .sidebar-divider{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--muted); margin: 6px 0 -2px 2px;
+  }
+  .main-col{ flex:1; min-width:0; }
+
+  /* ---------- Header / spine ---------- */
+  .spine{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap: 20px;
+    border-bottom: 3px solid var(--brass);
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .spine-title{
+    font-family:Georgia, 'Times New Roman', serif;
+    font-weight:700;
+    font-size: 34px;
+    letter-spacing: 0.5px;
+    display:flex;
+    align-items:baseline;
+    gap: 12px;
+  }
+  .spine-title .no{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 13px;
+    color: var(--brass-bright);
+    letter-spacing: 1px;
+    border: 1px solid var(--brass);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+  .spine-sub{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    opacity:0.85;
+    margin-top: 4px;
+  }
+  .today-pill{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 12.5px;
+    color: #FFFFFF;
+    background: var(--brass-bright);
+    padding: 6px 12px;
+    border-radius: 3px;
+    white-space:nowrap;
+  }
+
+  /* ---------- Stat strip ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .stat{
+    background: var(--paper);
+    color: var(--ink-text);
+    border-radius: 4px;
+    padding: 14px 16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat::before{
+    content:'';
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+    background: var(--brass);
+  }
+  .stat.overdue::before{ background: var(--wax-red); }
+  .stat.today::before{ background: var(--ink); }
+  .stat.week::before{ background: var(--seal-green); }
+  .stat.review::before{ background: #8A5FBF; }
+  .stat-num{ font-family:Georgia, 'Times New Roman', serif; font-size: 28px; font-weight:700; line-height:1;}
+  .stat-label{ font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 11px; color: var(--muted); margin-top:6px; letter-spacing:0.4px; text-transform:uppercase;}
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex;
+    gap: 4px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+  }
+  .tab{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 10px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active{
+    color: var(--brass-bright);
+    border-bottom: 2px solid var(--brass-bright);
+  }
+  .tab:hover:not(.active){ color: var(--ink-text); }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    align-items:center;
+  }
+  select, input[type=text], input[type=date], textarea{
+    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 12.5px;
+    background: var(--paper);
+    color: var(--ink-text);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 7px 9px;
+  }
+  select:focus, input:focus, textarea:focus{
+    outline: 2px solid var(--brass-bright);
+    outline-offset: 1px;
+  }
+  .search-box{ flex: 1; min-width: 180px; }
+  .btn{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    background: var(--brass);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 3px;
+    padding: 9px 16px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn:hover{ background: var(--brass-bright); }
+  .btn.secondary{
+    background: transparent;
+    color: var(--brass-bright);
+    border: 1px solid var(--brass);
+  }
+  .btn.danger{
+    background: transparent;
+    color: var(--wax-red);
+    border: 1px solid var(--wax-red);
+  }
+  .btn.small{ padding: 5px 10px; font-size: 11px; }
+
+  /* ---------- Ledger / List view ---------- */
+  .ledger{
+    background: var(--paper);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .ledger-row{
+    display:grid;
+    grid-template-columns: 40px 1.5fr 0.9fr 0.85fr 88px 88px 88px 78px 60px;
+    align-items:center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink-text);
+    position:relative;
+  }
+  .cell-date{ font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 11.5px; color: var(--ink-text); }
+  .ledger-row.head{
+    background: var(--paper-dim);
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .ledger-row:last-child{ border-bottom:none; }
+  .ledger-row.is-overdue{ background: #FBEFEC; }
+  .ledger-row.row-pending{ background: #FBF6DA; }
+  .ledger-row.row-progress{ background: #DDEBF7; }
+  .ledger-row.row-completed{ background: #E1F3E1; }
+  .ledger-row.row-reviewed{ background: #CDEAD3; }
+  .ledger-row.is-today{ box-shadow: inset 4px 0 0 var(--brass); }
+
+  .seal{
+    width: 34px; height:34px;
+    border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size: 15px;
+    border: 2px solid;
+    flex-shrink:0;
+  }
+  .seal.pending{ border-color: var(--brass); color: var(--brass); }
+  .seal.progress{ border-color: var(--ink); color: var(--ink); }
+  .seal.review{ border-color: #8A5FBF; color: #8A5FBF; }
+  .seal.done{ border-color: var(--seal-green); color: var(--seal-green); }
+  .seal.overdue{ border-color: var(--wax-red); color: var(--wax-red); }
+
+  .cell-title{ font-weight: 600; font-size: 13.5px; }
+  .cell-sub{ font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .cell-client{ font-size: 12.5px; }
+  .cell-assignee{ font-size: 12.5px; }
+  .cell-due{ font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 12px; }
+  .cell-due.overdue-text{ color: var(--wax-red); font-weight:600; }
+  .priority-tag{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 2px;
+    display:inline-block;
+    letter-spacing:0.3px;
+  }
+  .priority-tag.high{ background:#F3DAD5; color: var(--wax-red); }
+  .priority-tag.medium{ background:#F2E6C9; color:#8A6A1E; }
+  .priority-tag.low{ background:#DCE6DC; color: var(--seal-green); }
+  .row-actions{ display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+  .icon-btn{
+    background:none; border:1px solid var(--rule); border-radius:3px;
+    cursor:pointer; padding: 4px 7px; font-size: 12px; color: var(--ink-text);
+  }
+  .icon-btn:hover{ border-color: var(--brass); color: var(--brass); }
+
+  .empty-state{
+    padding: 50px 20px;
+    text-align:center;
+    color: var(--muted);
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 13px;
+  }
+
+  /* ---------- Calendar view ---------- */
+  .cal-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 14px;
+  }
+  .cal-title{ font-family:Georgia, 'Times New Roman', serif; font-size: 22px; font-weight:600; color: var(--paper); }
+  .cal-nav{ display:flex; gap:8px; }
+  .cal-grid{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .cal-dow{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 10.5px;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:center;
+    padding-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .cal-cell{
+    background: var(--paper);
+    border-radius: 4px;
+    min-height: 96px;
+    padding: 6px;
+    position:relative;
+    color: var(--ink-text);
+  }
+  .cal-cell.empty{ background: transparent; }
+  .cal-cell.is-today{ box-shadow: inset 0 0 0 2px var(--brass); }
+  .cal-cell.is-holiday{ background: #FBEFEC; }
+  .cal-holiday{
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--wax-red);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cal-daynum{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .cal-item{
+    font-size: 10.5px;
+    margin-top: 4px;
+    padding: 2px 5px;
+    border-radius: 2px;
+    background: var(--paper-dim);
+    border-left: 3px solid var(--brass);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .cal-item.overdue{ border-left-color: var(--wax-red); color: var(--wax-red); }
+  .cal-item.done{ border-left-color: var(--seal-green); text-decoration: line-through; opacity: 0.7; }
+  .cal-more{ font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position: fixed; inset:0; background: rgba(19,31,56,0.7);
+    display:flex; align-items:center; justify-content:center;
+    padding: 20px; z-index: 100;
+  }
+  .modal{
+    background: var(--paper); color: var(--ink-text);
+    border-radius: 6px; padding: 24px; width: 100%; max-width: 480px;
+    max-height: 90vh; overflow-y:auto;
+  }
+  .modal h3{
+    font-family:Georgia, 'Times New Roman', serif; margin: 0 0 16px; font-size: 20px;
+    border-bottom: 2px solid var(--brass); padding-bottom: 10px;
+  }
+  .field{ margin-bottom: 14px; }
+  .field label{
+    display:block; font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 11px;
+    text-transform:uppercase; color: var(--muted); margin-bottom: 5px; letter-spacing:0.4px;
+  }
+  .field input, .field select, .field textarea{ width: 100%; }
+  .compact-modal{ max-width: 540px; padding: 18px 20px; }
+  .compact-modal h3{ margin: 0 0 10px; padding-bottom: 7px; font-size: 17px; }
+  .compact-modal .field{ margin-bottom: 9px; }
+  .compact-modal .field label{ margin-bottom: 3px; font-size: 10px; }
+  .compact-modal input, .compact-modal select, .compact-modal textarea{ padding: 6px 8px; font-size: 13px; }
+  .compact-modal .cell-sub{ font-size: 10.5px; }
+  .compact-modal .modal-actions{ margin-top: 10px; }
+  .field-row{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions{ display:flex; justify-content:space-between; margin-top: 20px; gap: 10px; }
+  .staff-manage{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .staff-chip{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 11px;
+    background: var(--paper-dim); border: 1px solid var(--rule);
+    border-radius: 12px; padding: 4px 10px; display:flex; align-items:center; gap:6px;
+  }
+  .staff-chip button{
+    background:none; border:none; color: var(--wax-red); cursor:pointer; font-size:12px; padding:0;
+  }
+
+  .loading-note{
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size: 12px; color: var(--muted);
+    text-align:center; padding: 40px 0;
+  }
+
+  .login-screen{
+    min-height: 100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding: 20px;
+  }
+  .login-card{
+    background: var(--paper);
+    color: var(--ink-text);
+    border-radius: 8px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 380px;
+  }
+  .login-error{
+    color: var(--wax-red);
+    font-family:'SFMono-Regular', Consolas, Menlo, monospace;
+    font-size: 12px;
+    margin: -6px 0 10px;
+  }
+
+  /* ---------- Mobile layout ---------- */
+  @media (max-width: 720px){
+    .app{ padding: 16px 12px 90px; }
+    .app-shell{ flex-direction: column; gap: 12px; }
+    .sidebar{
+      width: 100%;
+      flex-direction: row;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      position: static;
+      padding-bottom: 4px;
+    }
+    .sidebar .btn{ width:auto; flex: 0 0 auto; white-space: nowrap; }
+    .sidebar-divider{ display:none; }
+    .spine{ padding-bottom: 14px; margin-bottom: 16px; }
+    .spine-title{ font-size: 24px; }
+    .spine-sub{ font-size: 11px; }
+    .stats{ grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 16px; }
+    .stat{ padding: 10px 12px; }
+    .stat-num{ font-size: 22px; }
+
+    .toolbar{ gap: 8px; }
+    .toolbar select, .toolbar .search-box{ width: 100%; flex: 1 1 100%; }
+
+    /* Ledger becomes a stack of cards */
+    .ledger-row.head{ display:none; }
+    .ledger-row{
+      display:flex;
+      flex-direction: column;
+      grid-template-columns: none;
+      gap: 4px;
+      padding: 14px;
+      border-bottom: 8px solid var(--ink);
+    }
+    .ledger-row > *{ display:flex; align-items:baseline; gap:6px; }
+    .ledger-row .seal{ position:absolute; top:14px; right:14px; }
+    .cell-title{ padding-right: 44px; }
+    .cell-client::before{ content:'Client: '; color: var(--muted); font-family:'SFMono-Regular', Consolas, Menlo, monospace,monospace; font-size:10.5px; text-transform:uppercase; flex-shrink:0; }
+    .cell-assignee::before{ content:'Assignee: '; color: var(--muted); font-family:'SFMono-Regular', Consolas, Menlo, monospace,monospace; font-size:10.5px; text-transform:uppercase; flex-shrink:0; }
+    .cell-allotted::before{ content:'Allotted: '; color: var(--muted); font-family:'SFMono-Regular', Consolas, Menlo, monospace,monospace; font-size:10.5px; text-transform:uppercase; flex-shrink:0; }
+    .cell-due::before{ content:'Due: '; color: var(--muted); font-family:'SFMono-Regular', Consolas, Menlo, monospace,monospace; font-size:10.5px; text-transform:uppercase; flex-shrink:0; }
+    .cell-completed::before{ content:'Completed: '; color: var(--muted); font-family:'SFMono-Regular', Consolas, Menlo, monospace,monospace; font-size:10.5px; text-transform:uppercase; flex-shrink:0; }
+    .cell-priority::before{ content:'Priority: '; color: var(--muted); font-family:'SFMono-Regular', Consolas, Menlo, monospace,monospace; font-size:10.5px; text-transform:uppercase; flex-shrink:0; }
+    .cell-client, .cell-assignee, .cell-date, .cell-due, .cell-priority{ display: flex !important; }
+    .row-actions{ display:flex !important; justify-content:flex-start; margin-top:6px; }
+    .row-actions .icon-btn{ padding: 7px 14px; }
+
+    /* Calendar tightened up */
+    .cal-title{ font-size: 17px; }
+    .cal-nav .btn{ padding: 6px 9px; font-size: 10.5px; }
+    .cal-grid{ gap: 3px; }
+    .cal-cell{ min-height: 58px; padding: 4px; border-radius: 3px; }
+    .cal-daynum{ font-size: 9.5px; }
+    .cal-item{ font-size: 8.5px; padding: 1px 3px; margin-top: 2px; }
+    .cal-dow{ font-size: 8.5px; }
+
+    /* Modal becomes a full-screen sheet */
+    .modal-backdrop{ padding: 0; align-items: flex-end; }
+    .modal{
+      max-width: 100%; width: 100%; max-height: 92vh;
+      border-radius: 14px 14px 0 0;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    }
+    .field-row{ grid-template-columns: 1fr; gap: 0; }
+    .modal-actions{ position: sticky; bottom: -18px; background: var(--paper); padding: 10px 0 4px; margin-top: 14px; }
+
+    /* Floating add button for quick access */
+    .fab{
+      position: fixed; right: 18px; bottom: 22px; z-index: 60;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--brass); color: #FFFFFF;
+      font-size: 26px; border:none; box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      display:flex; align-items:center; justify-content:center; cursor:pointer;
+    }
+    .btn.new-task-btn{ display:none; }
+  }
+  @media (min-width: 721px){
+    .fab{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="loading-note" id="loading">Opening the register…</div>
+</div>
+<button class="fab" id="fab-btn" onclick="openNewTask()" aria-label="New task" style="display:none;">+</button>
+
+<script>
+const STORAGE_KEY = 'ca-workflow-data';
+const SESSION_KEY = 'ca-workflow-session';
+const STATUS = { PENDING:'Pending', PROGRESS:'In Progress', COMPLETED:'Completed', REVIEWED:'Reviewed' };
+const SCHEMA_VERSION = 2;
+// India's three fixed-date National Holidays (same date every year). Festival
+// holidays (Diwali, Holi, Eid, etc.) move with the lunar calendar and aren't
+// included here since they'd need a year-by-year almanac to be accurate.
+const NATIONAL_HOLIDAYS = [
+  { month:1, day:26, name:'Republic Day' },
+  { month:8, day:15, name:'Independence Day' },
+  { month:10, day:2, name:'Gandhi Jayanti' }
+];
+function holidayOnDay(month, day){ return NATIONAL_HOLIDAYS.find(h=>h.month===month+1 && h.day===day); }
+let state = { tasks: [], staff: [], clients: [], taskTypes: [], references: [], deletedTasks: [], ownerPasswordHash: '', staffPasswords: {}, schemaVersion: 0, firmName: '' };
+let view = 'list'; // list | calendar
+let filters = { assignee:'', status:'', priority:'', client:'', reference:'', month:'', year:'', search:'' };
+let calMonth = new Date(); calMonth.setDate(1);
+let editingTask = null;
+let showStaffModal = false;
+let showClientModal = false;
+let showReferenceModal = false;
+let showRecycleBinModal = false;
+let showTaskTypeModal = false;
+let storageOk = true;
+let session = null; // { role: 'owner'|'staff', name: string }
+let loginMode = null; // 'owner' | 'staff' | 'staff-auth' | 'setup'
+let loginError = '';
+let pendingStaffName = '';
+let showChangePasswordModal = false;
+let changePasswordError = '';
+let dayModalDate = null;
+let clientSearchQuery = '';
+let referenceSearchQuery = '';
+let taskTypeSearchQuery = '';
+
+const app = document.getElementById('app');
+
+function uid(){ return 't' + Math.random().toString(36).slice(2,10); }
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function fmtDate(iso){
+  if(!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+}
+function daysDiff(iso){
+  const d = new Date(iso + 'T00:00:00');
+  const t = new Date(todayStr() + 'T00:00:00');
+  return Math.round((d-t)/86400000);
+}
+
+// Lightweight, dependency-free hash so we don't store the plain password.
+// Note: this is obfuscation, not real cryptographic security — anyone with
+// access to this file's code could bypass it. It stops casual/accidental
+// access, not a determined attacker.
+function simpleHash(str){
+  let hash = 5381;
+  for(let i=0;i<str.length;i++){
+    hash = ((hash << 5) + hash) + str.charCodeAt(i);
+    hash = hash & hash;
+  }
+  return (hash>>>0).toString(16);
+}
+
+const HAS_CLAUDE_STORAGE = (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
+let storageMode = HAS_CLAUDE_STORAGE ? 'shared' : 'local';
+
+// ============================================================
+// GOOGLE SHEETS SYNC (optional multi-user layer)
+// Main Sheet: shared with everyone — Tasks (no fee), Staff, Clients,
+//   References, TaskTypes, Settings, DeletedTasks.
+// Fees Sheet: a SEPARATE spreadsheet shared only with the owner's
+//   Google account — Google Sheets permissions are file-level, not
+//   per-tab, so real fee confidentiality requires a second file.
+// ============================================================
+const GS_CONFIG_KEY = 'ca-google-config';
+const TASK_FIELDS = ['id','title','client','reference','assignee','allottedDate','dueDate','completedDate','completedBy','verifiedDate','verifiedBy','priority','status','notes'];
+const DELETED_TASK_FIELDS = TASK_FIELDS.concat(['deletedAt','deletedBy']);
+
+let gsConfig = { clientId:'', mainSheetId:'', feesSheetId:'', connected:false };
+let gsToken = null;
+let gsTokenClient = null;
+let gsLastSync = null;
+let gsFeeAccessible = true;
+let gsSyncing = false;
+let gsStatusMsg = '';
+let showGoogleSyncModal = false;
+
+function loadGsConfig(){
+  try{
+    const raw = localStorage.getItem(GS_CONFIG_KEY);
+    if(raw) gsConfig = Object.assign(gsConfig, JSON.parse(raw));
+  }catch(e){}
+}
+function saveGsConfig(){
+  try{ localStorage.setItem(GS_CONFIG_KEY, JSON.stringify(gsConfig)); }catch(e){}
+}
+
+function taskToRow(t, fields){ return fields.map(f=> (t[f]!==undefined && t[f]!==null) ? String(t[f]) : ''); }
+function rowToTask(row, fields){ const obj={}; fields.forEach((f,i)=> obj[f]=row[i]||''); return obj; }
+
+async function gsFetchTabs(spreadsheetId, token){
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if(!res.ok){ const err = new Error('Could not open spreadsheet (status '+res.status+')'); err.status = res.status; throw err; }
+  const data = await res.json();
+  return (data.sheets||[]).map(s=>s.properties.title);
+}
+async function gsEnsureTabs(spreadsheetId, token, tabSpecs){
+  const existing = await gsFetchTabs(spreadsheetId, token);
+  const missing = tabSpecs.filter(t=>!existing.includes(t.name));
+  if(missing.length){
+    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`, {
+      method:'POST', headers: { Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
+      body: JSON.stringify({ requests: missing.map(t=>({ addSheet: { properties: { title: t.name } } })) })
+    });
+    for(const t of missing){ await gsWriteRange(spreadsheetId, token, `${t.name}!A1`, [t.headers]); }
+  }
+}
+async function gsReadRange(spreadsheetId, token, range){
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if(!res.ok){ const err = new Error('Read failed (status '+res.status+')'); err.status = res.status; throw err; }
+  const data = await res.json();
+  return data.values || [];
+}
+async function gsWriteRange(spreadsheetId, token, range, values){
+  const sheetName = range.split('!')[0];
+  const clearRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(sheetName)}:clear`, {
+    method:'POST', headers: { Authorization:`Bearer ${token}` }
+  });
+  if(!clearRes.ok){ const err = new Error('Write failed (status '+clearRes.status+')'); err.status = clearRes.status; throw err; }
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}?valueInputOption=RAW`, {
+    method:'PUT', headers: { Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
+    body: JSON.stringify({ values })
+  });
+  if(!res.ok){ const err = new Error('Write failed (status '+res.status+')'); err.status = res.status; throw err; }
+}
+
+function initGsTokenClient(onGotToken){
+  if(!window.google || !google.accounts || !google.accounts.oauth2){ return false; }
+  gsTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: gsConfig.clientId,
+    scope: 'https://www.googleapis.com/auth/spreadsheets',
+    callback: async (resp) => {
+      if(resp.error){ gsStatusMsg = 'Sign-in failed: ' + resp.error; render(); return; }
+      gsToken = resp.access_token;
+      gsConfig.connected = true;
+      saveGsConfig();
+      if(onGotToken) await onGotToken();
+    }
+  });
+  return true;
+}
+function connectGoogle(){
+  if(!gsConfig.clientId || !gsConfig.mainSheetId){
+    alert('Please enter your Google Client ID and Main Sheet ID first (Google Sync settings).');
+    return;
+  }
+  const ok = initGsTokenClient(async ()=>{ await gsFullPull(); closeGoogleSyncModal(); });
+  if(ok && gsTokenClient) gsTokenClient.requestAccessToken();
+  else alert('Google sign-in library is still loading — please wait a moment and try again.');
+}
+function disconnectGoogle(){
+  gsToken = null;
+  gsConfig.connected = false;
+  saveGsConfig();
+  render();
+}
+function openGoogleSyncModal(){ showGoogleSyncModal = true; render(); }
+function closeGoogleSyncModal(){ showGoogleSyncModal = false; render(); }
+function saveGoogleSyncSettings(){
+  gsConfig.clientId = document.getElementById('gs-client-id').value.trim();
+  gsConfig.mainSheetId = document.getElementById('gs-main-sheet-id').value.trim();
+  gsConfig.feesSheetId = document.getElementById('gs-fees-sheet-id').value.trim();
+  saveGsConfig();
+  render();
+}
+
+const GS_TAB_SPECS = [
+  { name:'Tasks', headers: TASK_FIELDS },
+  { name:'DeletedTasks', headers: DELETED_TASK_FIELDS },
+  { name:'Staff', headers:['name'] },
+  { name:'Clients', headers:['name'] },
+  { name:'References', headers:['name'] },
+  { name:'TaskTypes', headers:['name'] },
+  { name:'Settings', headers:['key','value'] }
+];
+
+async function gsFullPull(){
+  if(!gsToken) return;
+  gsSyncing = true; gsStatusMsg=''; render();
+  try{
+    await gsEnsureTabs(gsConfig.mainSheetId, gsToken, GS_TAB_SPECS);
+    const [taskRows, delRows, staffRows, clientRows, refRows, typeRows, settingsRows] = await Promise.all([
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'Tasks!A2:Z'),
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'DeletedTasks!A2:Z'),
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'Staff!A2:A'),
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'Clients!A2:A'),
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'References!A2:A'),
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'TaskTypes!A2:A'),
+      gsReadRange(gsConfig.mainSheetId, gsToken, 'Settings!A2:B'),
+    ]);
+    const existingFees = {};
+    state.tasks.forEach(t=>{ if(t.feeAmount) existingFees[t.id] = t.feeAmount; });
+    state.tasks = taskRows.filter(r=>r[0]).map(r=>{ const t = rowToTask(r, TASK_FIELDS); t.feeAmount = existingFees[t.id] || ''; return t; });
+    state.deletedTasks = delRows.filter(r=>r[0]).map(r=> rowToTask(r, DELETED_TASK_FIELDS));
+    state.staff = staffRows.filter(r=>r[0]).map(r=>r[0]);
+    state.clients = clientRows.filter(r=>r[0]).map(r=>r[0]);
+    state.references = refRows.filter(r=>r[0]).map(r=>r[0]);
+    state.taskTypes = typeRows.filter(r=>r[0]).map(r=>r[0]);
+    const settingsMap = {};
+    settingsRows.forEach(r=>{ if(r[0]) settingsMap[r[0]] = r[1] || ''; });
+    state.firmName = settingsMap.firmName || '';
+    state.ownerPasswordHash = settingsMap.ownerPasswordHash || '';
+    try{ state.staffPasswords = settingsMap.staffPasswords ? JSON.parse(settingsMap.staffPasswords) : {}; }catch(e){ state.staffPasswords = {}; }
+    state.schemaVersion = parseInt(settingsMap.schemaVersion || '0', 10) || 0;
+    migrateSchema();
+    if(gsConfig.feesSheetId) await gsPullFees();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    gsLastSync = new Date();
+  }catch(e){
+    console.error(e);
+    gsStatusMsg = 'Sync error: ' + e.message;
+  }
+  gsSyncing = false;
+  render();
+}
+async function gsPullFees(){
+  try{
+    await gsEnsureTabs(gsConfig.feesSheetId, gsToken, [{ name:'Fees', headers:['taskId','feeAmount'] }]);
+    const rows = await gsReadRange(gsConfig.feesSheetId, gsToken, 'Fees!A2:B');
+    const feeMap = {};
+    rows.forEach(r=>{ if(r[0]) feeMap[r[0]] = r[1] || ''; });
+    state.tasks.forEach(t=>{ t.feeAmount = feeMap[t.id] || ''; });
+    gsFeeAccessible = true;
+  }catch(e){
+    gsFeeAccessible = false; // expected for staff — they shouldn't have access to this file
+  }
+}
+async function gsPushMain(){
+  if(!gsToken) return;
+  try{
+    await Promise.all([
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'Tasks!A1', [TASK_FIELDS, ...state.tasks.map(t=>taskToRow(t, TASK_FIELDS))]),
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'DeletedTasks!A1', [DELETED_TASK_FIELDS, ...state.deletedTasks.map(t=>taskToRow(t, DELETED_TASK_FIELDS))]),
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'Staff!A1', [['name'], ...state.staff.map(s=>[s])]),
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'Clients!A1', [['name'], ...state.clients.map(s=>[s])]),
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'References!A1', [['name'], ...state.references.map(s=>[s])]),
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'TaskTypes!A1', [['name'], ...state.taskTypes.map(s=>[s])]),
+      gsWriteRange(gsConfig.mainSheetId, gsToken, 'Settings!A1', [['key','value'],
+        ['firmName', state.firmName||''],
+        ['ownerPasswordHash', state.ownerPasswordHash||''],
+        ['staffPasswords', JSON.stringify(state.staffPasswords||{})],
+        ['schemaVersion', String(state.schemaVersion||0)]
+      ])
+    ]);
+    if(gsConfig.feesSheetId && isOwner()) await gsPushFees();
+    gsLastSync = new Date();
+    gsStatusMsg = '';
+  }catch(e){
+    console.error(e);
+    gsStatusMsg = 'Sync error: ' + e.message;
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  render();
+}
+async function gsPushFees(){
+  try{
+    const rows = state.tasks.filter(t=>t.feeAmount).map(t=>[t.id, t.feeAmount]);
+    await gsWriteRange(gsConfig.feesSheetId, gsToken, 'Fees!A1', [['taskId','feeAmount'], ...rows]);
+    gsFeeAccessible = true;
+  }catch(e){
+    gsFeeAccessible = false;
+  }
+}
+
+async function loadData(){
+  try{
+    if(HAS_CLAUDE_STORAGE){
+      const res = await window.storage.get(STORAGE_KEY, true);
+      if(res && res.value){
+        const parsed = JSON.parse(res.value);
+        state.tasks = parsed.tasks || [];
+        state.staff = parsed.staff || [];
+        state.clients = parsed.clients || [];
+        state.taskTypes = parsed.taskTypes || [];
+        state.references = parsed.references || [];
+        state.deletedTasks = parsed.deletedTasks || [];
+        state.ownerPasswordHash = parsed.ownerPasswordHash || '';
+        state.staffPasswords = parsed.staffPasswords || {};
+        state.schemaVersion = parsed.schemaVersion || 0;
+        state.firmName = parsed.firmName || '';
+      }
+    } else {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        state.tasks = parsed.tasks || [];
+        state.staff = parsed.staff || [];
+        state.clients = parsed.clients || [];
+        state.taskTypes = parsed.taskTypes || [];
+        state.references = parsed.references || [];
+        state.deletedTasks = parsed.deletedTasks || [];
+        state.ownerPasswordHash = parsed.ownerPasswordHash || '';
+        state.staffPasswords = parsed.staffPasswords || {};
+        state.schemaVersion = parsed.schemaVersion || 0;
+        state.firmName = parsed.firmName || '';
+      }
+    }
+  }catch(e){
+    // key not found yet - fine, start empty
+  }
+  migrateSchema();
+  try{
+    const rawSession = localStorage.getItem(SESSION_KEY);
+    if(rawSession) session = JSON.parse(rawSession);
+  }catch(e){ session = null; }
+  loadGsConfig();
+  render();
+}
+
+function migrateSchema(){
+  if(state.schemaVersion >= SCHEMA_VERSION) return;
+  let changed = false;
+  state.tasks.forEach(t=>{
+    // Old model: 'Pending Verification' = staff-submitted awaiting review; 'Completed' = owner-verified final.
+    // New model: 'Completed' = staff-submitted awaiting review; 'Reviewed' = owner-confirmed final.
+    if(t.status === 'Pending Verification'){ t.status = STATUS.COMPLETED; changed = true; }
+    else if(t.status === 'Completed' && t.verifiedBy){ t.status = STATUS.REVIEWED; changed = true; }
+  });
+  state.schemaVersion = SCHEMA_VERSION;
+  if(changed) saveData(); else saveData();
+}
+
+async function saveData(){
+  try{
+    if(HAS_CLAUDE_STORAGE){
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state), true);
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+  }catch(e){
+    storageOk = false;
+    console.error('Storage save failed', e);
+  }
+  if(gsToken){ gsPushMain(); } // fire-and-forget; local save above already happened as a safety net
+}
+
+function isOwner(){ return !!(session && session.role === 'owner'); }
+
+function setSession(s){
+  session = s;
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }catch(e){}
+  loginMode = null; loginError = ''; pendingStaffName = '';
+  render();
+}
+function logout(){
+  session = null;
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+  loginMode = null; loginError = ''; pendingStaffName = '';
+  render();
+}
+function signOut(){
+  if(confirm('Sign out now?')) logout();
+}
+function showLogin(mode){ loginMode = mode; loginError=''; if(mode!=='staff-auth') pendingStaffName=''; render(); }
+
+function submitOwnerSetup(){
+  const p1 = document.getElementById('setup-pw1').value;
+  const p2 = document.getElementById('setup-pw2').value;
+  if(!p1 || p1.length < 4){ loginError = 'Password should be at least 4 characters.'; render(); return; }
+  if(p1 !== p2){ loginError = 'Passwords do not match.'; render(); return; }
+  state.ownerPasswordHash = simpleHash(p1);
+  saveData();
+  setSession({ role:'owner', name:'Owner' });
+}
+function submitOwnerLogin(){
+  const pw = document.getElementById('owner-pw').value;
+  if(simpleHash(pw) === state.ownerPasswordHash){
+    setSession({ role:'owner', name:'Owner' });
+  } else {
+    loginError = 'Incorrect password.';
+    render();
+  }
+}
+function submitStaffLogin(){
+  const sel = document.getElementById('staff-login-name').value;
+  const typed = document.getElementById('staff-login-typed').value.trim();
+  const name = typed || sel;
+  if(!name){ loginError = 'Please choose or enter your name.'; render(); return; }
+  pendingStaffName = name;
+  loginMode = 'staff-auth';
+  loginError = '';
+  render();
+}
+function submitStaffPasswordSetup(){
+  const p1 = document.getElementById('staff-setup-pw1').value;
+  const p2 = document.getElementById('staff-setup-pw2').value;
+  if(!p1 || p1.length < 4){ loginError = 'Password should be at least 4 characters.'; render(); return; }
+  if(p1 !== p2){ loginError = 'Passwords do not match.'; render(); return; }
+  state.staffPasswords[pendingStaffName] = simpleHash(p1);
+  saveData();
+  setSession({ role:'staff', name: pendingStaffName });
+}
+function submitStaffPasswordLogin(){
+  const pw = document.getElementById('staff-login-pw').value;
+  if(simpleHash(pw) === state.staffPasswords[pendingStaffName]){
+    setSession({ role:'staff', name: pendingStaffName });
+  } else {
+    loginError = 'Incorrect password.';
+    render();
+  }
+}
+
+function openChangePasswordModal(){ showChangePasswordModal = true; changePasswordError=''; render(); }
+function closeChangePasswordModal(){ showChangePasswordModal = false; changePasswordError=''; render(); }
+function submitChangePassword(){
+  const cur = document.getElementById('cp-current').value;
+  const p1 = document.getElementById('cp-new1').value;
+  const p2 = document.getElementById('cp-new2').value;
+  const storedHash = isOwner() ? state.ownerPasswordHash : state.staffPasswords[session.name];
+  if(simpleHash(cur) !== storedHash){ changePasswordError = 'Current password is incorrect.'; render(); return; }
+  if(!p1 || p1.length < 4){ changePasswordError = 'New password should be at least 4 characters.'; render(); return; }
+  if(p1 !== p2){ changePasswordError = 'New passwords do not match.'; render(); return; }
+  if(isOwner()) state.ownerPasswordHash = simpleHash(p1);
+  else state.staffPasswords[session.name] = simpleHash(p1);
+  saveData();
+  showChangePasswordModal = false;
+  changePasswordError = '';
+  render();
+  alert('Password updated.');
+}
+function resetStaffPassword(name){
+  if(!isOwner()) return;
+  if(!confirm(`Reset ${name}'s password? They will be asked to set a new one at their next login.`)) return;
+  delete state.staffPasswords[name];
+  saveData();
+  render();
+}
+// Minimal CSV parser handling quoted fields with commas/newlines inside them.
+function parseCsv(text){
+  if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // strip BOM if Excel added one
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(inQuotes){
+      if(c === '"'){
+        if(text[i+1] === '"'){ field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else {
+      if(c === '"') inQuotes = true;
+      else if(c === ','){ row.push(field); field=''; }
+      else if(c === '\n'){ row.push(field); rows.push(row); row=[]; field=''; }
+      else if(c === '\r'){ /* skip */ }
+      else field += c;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(f=>f.trim().length));
+}
+function downloadCsv(filename, rows){
+  const csvEscape = v => `"${String(v==null?'':v).replace(/"/g,'""')}"`;
+  const csv = rows.map(r=> r.map(csvEscape).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+function downloadClientTemplate(){
+  downloadCsv('client-import-template.csv', [['Client Name'], ['Example Client Pvt Ltd'], ['Another Client']]);
+}
+function downloadReferenceTemplate(){
+  downloadCsv('reference-import-template.csv', [['Reference Name'], ['Mr. Sharma'], ['XYZ Bank']]);
+}
+function importReferencesCsv(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const rows = parseCsv(e.target.result);
+      let start = 0;
+      if(rows[0] && /reference/i.test(rows[0][0]||'')) start = 1;
+      let added = 0;
+      for(let i=start;i<rows.length;i++){
+        const name = (rows[i][0]||'').trim();
+        if(name && !state.references.includes(name)){ state.references.push(name); added++; }
+      }
+      saveData();
+      render();
+      alert(`Added ${added} new reference(s).`);
+    }catch(err){
+      alert('Could not read that file. Please use the downloaded template format.');
+    }
+  };
+  reader.readAsText(file);
+}
+function downloadTaskTemplate(){
+  downloadCsv('task-import-template.csv', [
+    ['Task','Client','Assignee','Date Allotted (YYYY-MM-DD)','Due Date (YYYY-MM-DD)','Priority (High/Medium/Low)','Notes'],
+    ['GSTR-3B Filing','Example Client Pvt Ltd','', todayStr(), todayStr(), 'Medium', 'Optional notes']
+  ]);
+}
+function downloadTaskNameTemplate(){
+  downloadCsv('task-name-template.csv', [
+    ['Task / Description Name'],
+    ['GSTR-3B Filing'],
+    ['TDS Return Filing'],
+    ['Statutory Audit']
+  ]);
+}
+function importTaskNamesCsv(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const rows = parseCsv(e.target.result);
+      let start = 0;
+      if(rows[0] && /task/i.test(rows[0][0]||'')) start = 1; // skip header row if present
+      let added = 0;
+      for(let i=start;i<rows.length;i++){
+        const name = (rows[i][0]||'').trim();
+        if(name && !state.taskTypes.includes(name)){ state.taskTypes.push(name); added++; }
+      }
+      saveData();
+      render();
+      alert(`Added ${added} new saved task name(s).`);
+    }catch(err){
+      alert('Could not read that file. Please use the downloaded template format.');
+    }
+  };
+  reader.readAsText(file);
+}
+function importClientsCsv(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const rows = parseCsv(e.target.result);
+      let start = 0;
+      if(rows[0] && /client/i.test(rows[0][0]||'')) start = 1; // skip header row if present
+      let added = 0;
+      for(let i=start;i<rows.length;i++){
+        const name = (rows[i][0]||'').trim();
+        if(name && !state.clients.includes(name)){ state.clients.push(name); added++; }
+      }
+      saveData();
+      render();
+      alert(`Added ${added} new client(s).`);
+    }catch(err){
+      alert('Could not read that file. Please use the downloaded template format.');
+    }
+  };
+  reader.readAsText(file);
+}
+function isValidDateStr(s){ return /^\d{4}-\d{2}-\d{2}$/.test(s||''); }
+// Excel often reformats dates when a CSV is edited and re-saved (e.g. to DD-MM-YYYY,
+// DD/MM/YYYY, or a locale-specific format) even if the template used YYYY-MM-DD.
+// This parses common variants so the specified date isn't silently dropped.
+function parseDateFlexible(raw){
+  if(!raw) return '';
+  const s = raw.trim();
+  if(!s) return '';
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(m) return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+  // DD-MM-YYYY or DD/MM/YYYY (day-first, matching Indian date convention)
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if(m){
+    let day = parseInt(m[1],10), month = parseInt(m[2],10);
+    const year = m[3];
+    if(day > 12 && month <= 12){
+      // unambiguous day-first
+      return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    }
+    if(month <= 12 && day <= 31){
+      return `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    }
+  }
+  // Last resort: let the browser try (handles things like "15 Jul 2026")
+  const d = new Date(s);
+  if(!isNaN(d.getTime())){
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  return '';
+}
+function importTasksCsv(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const rows = parseCsv(e.target.result);
+      let start = 0;
+      if(rows[0] && /^task$/i.test((rows[0][0]||'').trim())) start = 1; // skip header row if present
+      let added = 0;
+      for(let i=start;i<rows.length;i++){
+        const r = rows[i];
+        const title = (r[0]||'').trim();
+        if(!title) continue;
+        const client = (r[1]||'').trim();
+        const assignee = (r[2]||'').trim();
+        const allottedDate = parseDateFlexible((r[3]||'').trim()) || todayStr();
+        const dueDate = parseDateFlexible((r[4]||'').trim()) || todayStr();
+        const priorityRaw = (r[5]||'').trim();
+        const priority = ['High','Medium','Low'].includes(priorityRaw) ? priorityRaw : 'Medium';
+        const notes = (r[6]||'').trim();
+        if(client && !state.clients.includes(client)) state.clients.push(client);
+        if(assignee && !state.staff.includes(assignee)) state.staff.push(assignee);
+        if(!state.taskTypes.includes(title)) state.taskTypes.push(title);
+        state.tasks.push({
+          id: uid(), title, client, assignee, allottedDate, dueDate,
+          completedDate:'', completedBy:'', verifiedDate:'', verifiedBy:'', feeAmount:'',
+          priority, status: STATUS.PENDING, notes
+        });
+        added++;
+      }
+      saveData();
+      render();
+      alert(`Added ${added} new task(s).`);
+    }catch(err){
+      alert('Could not read that file. Please use the downloaded template format.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportExcel(){
+  const owner = isOwner();
+  const rows = visibleTasks().slice().sort((a,b)=> (a.dueDate||'9999').localeCompare(b.dueDate||'9999')).map(t=>{
+    const row = {
+      'Task': t.title,
+      'Client / Matter': t.client || '',
+      'Reference': t.reference || '',
+      'Assignee': t.assignee || '',
+      'Date Allotted': t.allottedDate ? fmtDate(t.allottedDate) : '',
+      'Due Date': t.dueDate ? fmtDate(t.dueDate) : '',
+      'Date Completed': t.completedDate ? fmtDate(t.completedDate) : '',
+      'Completed By': t.completedBy || '',
+      'Reviewed By (Owner)': t.verifiedBy || '',
+      'Review Date': t.verifiedDate ? fmtDate(t.verifiedDate) : '',
+      'Priority': t.priority,
+      'Status': t.status,
+      'Notes': t.notes || ''
+    };
+    if(owner) row['Fee'] = t.feeAmount || '';
+    return row;
+  });
+  if(rows.length === 0){
+    alert('There are no entries to export yet.');
+    return;
+  }
+  const headers = Object.keys(rows[0]);
+  const csvEscape = v => `"${String(v).replace(/"/g,'""')}"`;
+  const csv = [headers.join(',')].concat(
+    rows.map(r=> headers.map(h=>csvEscape(r[h])).join(','))
+  ).join('\r\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `office-register-${todayStr()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `register-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(file){
+  if(!isOwner()){ alert('Only the owner can import a backup.'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const parsed = JSON.parse(e.target.result);
+      state.tasks = parsed.tasks || [];
+      state.staff = parsed.staff || [];
+      state.clients = parsed.clients || [];
+      state.taskTypes = parsed.taskTypes || [];
+        state.references = parsed.references || [];
+        state.deletedTasks = parsed.deletedTasks || [];
+      state.ownerPasswordHash = parsed.ownerPasswordHash || state.ownerPasswordHash;
+      state.staffPasswords = parsed.staffPasswords || {};
+      state.schemaVersion = parsed.schemaVersion || 0;
+        state.firmName = parsed.firmName || '';
+      migrateSchema();
+      saveData();
+      render();
+    }catch(err){
+      alert('Could not read that backup file. Make sure it is a register backup JSON file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function openNewTask(prefillDate){
+  editingTask = {
+    id: uid(), title:'', client:'', assignee: state.staff[0] || '', reference:'',
+    allottedDate: todayStr(), dueDate: prefillDate || todayStr(), completedDate:'',
+    completedBy:'', verifiedDate:'', verifiedBy:'', feeAmount:'',
+    priority:'Medium', status: STATUS.PENDING, notes:'', isNew:true
+  };
+  render();
+}
+function openEditTask(task){
+  editingTask = Object.assign({}, task, { isNew:false });
+  render();
+}
+function closeModal(){ editingTask = null; showStaffModal = false; showClientModal = false; showReferenceModal = false; showTaskTypeModal = false; showChangePasswordModal = false; showRecycleBinModal = false; showGoogleSyncModal = false; render(); }
+
+function saveTask(t){
+  const idx = state.tasks.findIndex(x=>x.id===t.id);
+  const existing = idx>=0 ? state.tasks[idx] : null;
+  if(existing && !isOwner() && (existing.status === STATUS.COMPLETED || existing.status === STATUS.REVIEWED)){
+    alert("This entry is locked once marked Completed — only the owner can change it further.");
+    editingTask = null;
+    render();
+    return;
+  }
+  // Completed date: settable by whoever marks the work done (staff or owner)
+  let completedDate = t.completedDate || (existing ? existing.completedDate : '') || '';
+  let completedBy = existing ? existing.completedBy : '';
+  // Review date: settable only by the owner, kept fully separate from completedDate
+  let verifiedDate = existing ? existing.verifiedDate : '';
+  let verifiedBy = existing ? existing.verifiedBy : '';
+
+  if((t.status === STATUS.COMPLETED || t.status === STATUS.REVIEWED) && !completedDate){
+    completedDate = todayStr();
+  }
+  if((t.status === STATUS.COMPLETED || t.status === STATUS.REVIEWED) && !completedBy){
+    completedBy = session.name;
+  }
+  if(t.status === STATUS.REVIEWED){
+    if(!isOwner()){
+      // staff cannot push a task straight to Reviewed — downgrade to Completed instead
+      t.status = STATUS.COMPLETED;
+      verifiedDate = ''; verifiedBy = '';
+    } else {
+      verifiedDate = (t.verifiedDate || verifiedDate || todayStr());
+      verifiedBy = verifiedBy || session.name;
+    }
+  } else {
+    verifiedDate = ''; verifiedBy = '';
+  }
+
+  const clean = {
+    id: t.id, title: t.title.trim() || 'Untitled task', client: (t.client||'').trim(),
+    assignee: t.assignee, reference: (t.reference||'').trim(), allottedDate: t.allottedDate || '', dueDate: t.dueDate,
+    completedDate: completedDate, completedBy: completedBy,
+    verifiedDate: verifiedDate, verifiedBy: verifiedBy,
+    feeAmount: isOwner() ? (t.feeAmount || '') : (existing ? existing.feeAmount : ''),
+    priority: t.priority, status: t.status,
+    notes: t.notes ? t.notes.trim() : ''
+  };
+  if(clean.reference && !state.references.includes(clean.reference)) state.references.push(clean.reference);
+  if(idx>=0) state.tasks[idx] = clean; else state.tasks.push(clean);
+  saveData();
+  editingTask = null;
+  render();
+}
+function deleteTask(id){
+  if(!isOwner()){ alert('Only the owner can delete entries.'); return; }
+  const idx = state.tasks.findIndex(t=>t.id===id);
+  if(idx<0) return;
+  const [task] = state.tasks.splice(idx,1);
+  task.deletedAt = todayStr();
+  task.deletedBy = session.name;
+  state.deletedTasks.push(task);
+  saveData();
+  editingTask = null;
+  render();
+}
+function restoreTask(id){
+  if(!isOwner()) return;
+  const idx = state.deletedTasks.findIndex(t=>t.id===id);
+  if(idx<0) return;
+  const [task] = state.deletedTasks.splice(idx,1);
+  delete task.deletedAt; delete task.deletedBy;
+  state.tasks.push(task);
+  saveData();
+  render();
+}
+function permanentlyDeleteTask(id){
+  if(!isOwner()) return;
+  if(!confirm('Permanently delete this entry? This cannot be undone.')) return;
+  state.deletedTasks = state.deletedTasks.filter(t=>t.id!==id);
+  saveData();
+  render();
+}
+function emptyRecycleBin(){
+  if(!isOwner()) return;
+  if(state.deletedTasks.length===0) return;
+  if(!confirm(`Permanently delete all ${state.deletedTasks.length} entries in the recycle bin? This cannot be undone.`)) return;
+  state.deletedTasks = [];
+  saveData();
+  render();
+}
+function cycleStatus(taskId){
+  const task = state.tasks.find(x=>x.id===taskId);
+  if(!task) return;
+  if(isOwner()){
+    const order = [STATUS.PENDING, STATUS.PROGRESS, STATUS.COMPLETED, STATUS.REVIEWED];
+    const i = order.indexOf(task.status);
+    task.status = order[(i+1) % order.length];
+    if(task.status === STATUS.COMPLETED && !task.completedDate){
+      task.completedDate = todayStr();
+      task.completedBy = session.name;
+    }
+    if(task.status === STATUS.REVIEWED){
+      task.verifiedDate = todayStr();
+      task.verifiedBy = session.name;
+      if(!task.completedDate) task.completedDate = todayStr();
+    } else {
+      task.verifiedDate = ''; task.verifiedBy = '';
+    }
+  } else {
+    if(task.status === STATUS.COMPLETED || task.status === STATUS.REVIEWED){
+      alert(task.status===STATUS.REVIEWED ? 'This task has already been reviewed and finalized by the owner.' : 'Marked Completed — waiting for the owner to review it.');
+      return;
+    }
+    const order = [STATUS.PENDING, STATUS.PROGRESS, STATUS.COMPLETED];
+    const i = order.indexOf(task.status);
+    task.status = order[(i+1) % order.length];
+    if(task.status === STATUS.COMPLETED){
+      task.completedDate = todayStr();
+      task.completedBy = session.name;
+    }
+  }
+  saveData();
+  render();
+}
+
+function addStaff(name){
+  name = name.trim();
+  if(name && !state.staff.includes(name)){
+    state.staff.push(name);
+    saveData();
+    render();
+  }
+}
+function removeStaff(name){
+  if(!isOwner()){ alert('Only the owner can remove staff.'); return; }
+  state.staff = state.staff.filter(s=>s!==name);
+  saveData();
+  render();
+}
+
+function addClient(name){
+  name = name.trim();
+  if(name && !state.clients.includes(name)){
+    state.clients.push(name);
+    saveData();
+    render();
+  }
+}
+function removeClient(name){
+  if(!isOwner()){ alert('Only the owner can remove clients.'); return; }
+  const inUse = state.tasks.filter(t=>t.client===name).length;
+  if(inUse > 0){
+    alert(`Can't delete "${name}" — ${inUse} task(s) are linked to this client. Reassign or delete those entries first.`);
+    return;
+  }
+  state.clients = state.clients.filter(s=>s!==name);
+  saveData();
+  render();
+}
+function renameFirm(){
+  if(!isOwner()) return;
+  const current = state.firmName || '';
+  const name = prompt('Firm / office name (shown at the top of the app):', current);
+  if(name === null) return;
+  state.firmName = name.trim();
+  saveData();
+  render();
+}
+function renameClient(oldName){
+  if(!isOwner()) return;
+  const newName = prompt('Rename client to:', oldName);
+  if(!newName || !newName.trim() || newName.trim() === oldName) return;
+  const trimmed = newName.trim();
+  if(state.clients.includes(trimmed)){ alert('A client with that name already exists.'); return; }
+  state.clients = state.clients.map(c=> c===oldName ? trimmed : c);
+  state.tasks.forEach(t=>{ if(t.client === oldName) t.client = trimmed; });
+  saveData();
+  render();
+}
+
+function addReference(name){
+  name = name.trim();
+  if(name && !state.references.includes(name)){
+    state.references.push(name);
+    saveData();
+    render();
+  }
+}
+function removeReference(name){
+  if(!isOwner()){ alert('Only the owner can remove references.'); return; }
+  const inUse = state.tasks.filter(t=>t.reference===name).length;
+  if(inUse > 0){
+    alert(`Can't delete "${name}" — ${inUse} task(s) are linked to this reference. Reassign or delete those entries first.`);
+    return;
+  }
+  state.references = state.references.filter(s=>s!==name);
+  saveData();
+  render();
+}
+function renameReference(oldName){
+  if(!isOwner()) return;
+  const newName = prompt('Rename reference to:', oldName);
+  if(!newName || !newName.trim() || newName.trim() === oldName) return;
+  const trimmed = newName.trim();
+  if(state.references.includes(trimmed)){ alert('A reference with that name already exists.'); return; }
+  state.references = state.references.map(c=> c===oldName ? trimmed : c);
+  state.tasks.forEach(t=>{ if(t.reference === oldName) t.reference = trimmed; });
+  saveData();
+  render();
+}
+
+function addTaskType(name){
+  name = name.trim();
+  if(name && !state.taskTypes.includes(name)){
+    state.taskTypes.push(name);
+    saveData();
+    render();
+  }
+}
+function removeTaskType(name){
+  if(!isOwner()){ alert('Only the owner can remove saved tasks.'); return; }
+  state.taskTypes = state.taskTypes.filter(s=>s!==name);
+  saveData();
+  render();
+}
+function applyTaskTypeToForm(name){
+  const el = document.getElementById('f-title');
+  if(el && name) el.value = name;
+}
+
+function visibleTasks(){
+  return isOwner() ? state.tasks : state.tasks.filter(t=> t.assignee === session.name);
+}
+
+function filteredTasks(){
+  return visibleTasks().filter(t=>{
+    if(filters.assignee && t.assignee !== filters.assignee) return false;
+    if(filters.status && t.status !== filters.status) return false;
+    if(filters.priority && t.priority !== filters.priority) return false;
+    if(filters.client && t.client !== filters.client) return false;
+    if(filters.reference && t.reference !== filters.reference) return false;
+    if(filters.month && (!t.dueDate || t.dueDate.slice(5,7) !== filters.month)) return false;
+    if(filters.year && (!t.dueDate || t.dueDate.slice(0,4) !== filters.year)) return false;
+    if(filters.search){
+      const q = filters.search.toLowerCase();
+      if(!(t.title.toLowerCase().includes(q) || (t.client||'').toLowerCase().includes(q) || (t.reference||'').toLowerCase().includes(q) || (t.notes||'').toLowerCase().includes(q))) return false;
+    }
+    return true;
+  }).sort((a,b)=> (a.dueDate||'9999').localeCompare(b.dueDate||'9999'));
+}
+
+function statSummary(){
+  const scope = visibleTasks();
+  const open = scope.filter(t=>t.status !== STATUS.REVIEWED);
+  const overdue = open.filter(t=> daysDiff(t.dueDate) < 0);
+  const today = open.filter(t=> daysDiff(t.dueDate) === 0);
+  const week = open.filter(t=> { const d = daysDiff(t.dueDate); return d>=0 && d<=7; });
+  const review = scope.filter(t=> t.status === STATUS.COMPLETED);
+  return { open: open.length, overdue: overdue.length, today: today.length, week: week.length, review: review.length };
+}
+
+function sealIcon(task){
+  if(task.status !== STATUS.REVIEWED && daysDiff(task.dueDate) < 0) return {cls:'overdue', icon:'!'};
+  if(task.status === STATUS.REVIEWED) return {cls:'done', icon:'✓'};
+  if(task.status === STATUS.COMPLETED) return {cls:'review', icon:'?'};
+  if(task.status === STATUS.PROGRESS) return {cls:'progress', icon:'~'};
+  return {cls:'pending', icon:'•'};
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderLoginGate(){
+  const hasPassword = !!state.ownerPasswordHash;
+  let body = '';
+  if(loginMode === 'owner' && hasPassword){
+    body = `
+      <div class="field">
+        <label>Owner password</label>
+        <input type="password" id="owner-pw" placeholder="Enter password" onkeydown="if(event.key==='Enter') submitOwnerLogin();">
+      </div>
+      ${loginError ? `<div class="login-error">${escapeHtml(loginError)}</div>` : ''}
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="showLogin(null)">Back</button>
+        <button class="btn" onclick="submitOwnerLogin()">Enter</button>
+      </div>`;
+  } else if(loginMode === 'owner' && !hasPassword){
+    body = `
+      <div class="cell-sub" style="margin-bottom:10px;">No owner password is set yet on this device. Set one now — you'll need it to delete entries and verify completed work.</div>
+      <div class="field">
+        <label>New owner password</label>
+        <input type="password" id="setup-pw1" placeholder="At least 4 characters">
+      </div>
+      <div class="field">
+        <label>Confirm password</label>
+        <input type="password" id="setup-pw2" placeholder="Re-enter password" onkeydown="if(event.key==='Enter') submitOwnerSetup();">
+      </div>
+      ${loginError ? `<div class="login-error">${escapeHtml(loginError)}</div>` : ''}
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="showLogin(null)">Back</button>
+        <button class="btn" onclick="submitOwnerSetup()">Set password &amp; continue</button>
+      </div>`;
+  } else if(loginMode === 'staff'){
+    const staffOpts = state.staff.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    body = `
+      ${state.staff.length ? `
+      <div class="field">
+        <label>Your name</label>
+        <select id="staff-login-name"><option value="">Select…</option>${staffOpts}</select>
+      </div>
+      <div class="cell-sub" style="margin: -6px 0 10px;">Not on the list?</div>` : ''}
+      <div class="field">
+        <label>${state.staff.length ? 'Or type your name' : 'Your name'}</label>
+        <input type="text" id="staff-login-typed" placeholder="Full name" onkeydown="if(event.key==='Enter') submitStaffLogin();">
+      </div>
+      ${loginError ? `<div class="login-error">${escapeHtml(loginError)}</div>` : ''}
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="showLogin(null)">Back</button>
+        <button class="btn" onclick="submitStaffLogin()">Continue</button>
+      </div>`;
+  } else if(loginMode === 'staff-auth'){
+    const hasStaffPw = !!state.staffPasswords[pendingStaffName];
+    if(hasStaffPw){
+      body = `
+        <div class="cell-sub" style="margin-bottom:10px;">Signing in as <strong>${escapeHtml(pendingStaffName)}</strong></div>
+        <div class="field">
+          <label>Your password</label>
+          <input type="password" id="staff-login-pw" placeholder="Enter password" onkeydown="if(event.key==='Enter') submitStaffPasswordLogin();">
+        </div>
+        ${loginError ? `<div class="login-error">${escapeHtml(loginError)}</div>` : ''}
+        <div class="cell-sub" style="margin: 4px 0 10px;">Forgot it? Ask the owner to reset it from their dashboard.</div>
+        <div class="modal-actions">
+          <button class="btn secondary" onclick="showLogin('staff')">Back</button>
+          <button class="btn" onclick="submitStaffPasswordLogin()">Enter</button>
+        </div>`;
+    } else {
+      body = `
+        <div class="cell-sub" style="margin-bottom:10px;">Hi <strong>${escapeHtml(pendingStaffName)}</strong> — set a password so only you can see and update your own work. Only you (or the owner, if you forget it) can change this later.</div>
+        <div class="field">
+          <label>New password</label>
+          <input type="password" id="staff-setup-pw1" placeholder="At least 4 characters">
+        </div>
+        <div class="field">
+          <label>Confirm password</label>
+          <input type="password" id="staff-setup-pw2" placeholder="Re-enter password" onkeydown="if(event.key==='Enter') submitStaffPasswordSetup();">
+        </div>
+        ${loginError ? `<div class="login-error">${escapeHtml(loginError)}</div>` : ''}
+        <div class="modal-actions">
+          <button class="btn secondary" onclick="showLogin('staff')">Back</button>
+          <button class="btn" onclick="submitStaffPasswordSetup()">Set password &amp; continue</button>
+        </div>`;
+    }
+  } else {
+    body = `
+      <div class="cell-sub" style="margin-bottom:16px;">Choose how you're signing in. The owner can delete entries and give final sign-off on completed work; staff can add and update entries.</div>
+      <div class="modal-actions" style="justify-content:center; gap:12px;">
+        <button class="btn" style="flex:1;" onclick="showLogin('owner')">I'm the Owner</button>
+        <button class="btn secondary" style="flex:1;" onclick="showLogin('staff')">I'm Staff</button>
+      </div>`;
+  }
+  return `
+  <div class="login-screen">
+    <div class="login-card">
+      <div class="spine-title" style="color:var(--ink-text); margin-bottom:14px;">Register <span class="no" style="color:var(--brass); border-color:var(--brass);">Office Workflow</span></div>
+      ${body}
+      <div class="cell-sub" style="margin-top:18px; opacity:0.8;">Note: this login is a basic access gate for shared office use, not high-security encryption — please still keep this file/device to trusted staff only.</div>
+    </div>
+  </div>`;
+}
+
+function renderStats(){
+  const s = statSummary();
+  return `
+  <div class="stats">
+    <div class="stat"><div class="stat-num">${s.open}</div><div class="stat-label">Open matters</div></div>
+    <div class="stat overdue"><div class="stat-num">${s.overdue}</div><div class="stat-label">Overdue</div></div>
+    <div class="stat today"><div class="stat-num">${s.today}</div><div class="stat-label">Due today</div></div>
+    <div class="stat week"><div class="stat-num">${s.week}</div><div class="stat-label">Due in 7 days</div></div>
+    <div class="stat review"><div class="stat-num">${s.review}</div><div class="stat-label">Awaiting owner review</div></div>
+  </div>`;
+}
+
+function renderToolbar(){
+  const owner = isOwner();
+  const staffOpts = state.staff.map(s=>`<option value="${escapeHtml(s)}" ${filters.assignee===s?'selected':''}>${escapeHtml(s)}</option>`).join('');
+  const clientOpts = state.clients.map(s=>`<option value="${escapeHtml(s)}" ${filters.client===s?'selected':''}>${escapeHtml(s)}</option>`).join('');
+  const referenceOpts = state.references.map(s=>`<option value="${escapeHtml(s)}" ${filters.reference===s?'selected':''}>${escapeHtml(s)}</option>`).join('');
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const monthOpts = monthNames.map((m,i)=>{ const v=String(i+1).padStart(2,'0'); return `<option value="${v}" ${filters.month===v?'selected':''}>${m}</option>`; }).join('');
+  const yearsInUse = new Set(state.tasks.map(t=>t.dueDate ? t.dueDate.slice(0,4) : '').filter(Boolean));
+  yearsInUse.add(String(new Date().getFullYear()));
+  const years = Array.from(yearsInUse).sort();
+  const yearOpts = years.map(y=>`<option value="${y}" ${filters.year===y?'selected':''}>${y}</option>`).join('');
+  return `
+  <div class="toolbar">
+    <input class="search-box" type="text" placeholder="Search title, client, notes…" value="${escapeHtml(filters.search)}" oninput="filters.search=this.value; render()">
+    ${owner ? `
+    <select onchange="filters.assignee=this.value; render()">
+      <option value="">All staff</option>${staffOpts}
+    </select>` : ''}
+    <select onchange="filters.client=this.value; render()">
+      <option value="">All clients</option>${clientOpts}
+    </select>
+    <select onchange="filters.reference=this.value; render()">
+      <option value="">All references</option>${referenceOpts}
+    </select>
+    <select onchange="filters.month=this.value; render()">
+      <option value="">All months</option>${monthOpts}
+    </select>
+    <select onchange="filters.year=this.value; render()">
+      <option value="">All years</option>${yearOpts}
+    </select>
+    <select onchange="filters.status=this.value; render()">
+      <option value="">All statuses</option>
+      <option value="${STATUS.PENDING}" ${filters.status===STATUS.PENDING?'selected':''}>Pending</option>
+      <option value="${STATUS.PROGRESS}" ${filters.status===STATUS.PROGRESS?'selected':''}>In Progress</option>
+      <option value="${STATUS.COMPLETED}" ${filters.status===STATUS.COMPLETED?'selected':''}>Completed (awaiting review)</option>
+      <option value="${STATUS.REVIEWED}" ${filters.status===STATUS.REVIEWED?'selected':''}>Reviewed</option>
+    </select>
+    <select onchange="filters.priority=this.value; render()">
+      <option value="">All priorities</option>
+      <option value="High" ${filters.priority==='High'?'selected':''}>High</option>
+      <option value="Medium" ${filters.priority==='Medium'?'selected':''}>Medium</option>
+      <option value="Low" ${filters.priority==='Low'?'selected':''}>Low</option>
+    </select>
+    <button class="btn" onclick="openNewTask()">+ New task</button>
+  </div>`;
+}
+
+function renderLedger(){
+  const tasks = filteredTasks();
+  if(tasks.length===0){
+    return `<div class="ledger"><div class="empty-state">No entries match. Add a task to open a new line in the register.</div></div>`;
+  }
+  const rows = tasks.map(t=>{
+    const seal = sealIcon(t);
+    const dd = daysDiff(t.dueDate);
+    const overdue = t.status!==STATUS.REVIEWED && dd<0;
+    let statusCls = '';
+    if(t.status === STATUS.PENDING) statusCls = 'row-pending';
+    else if(t.status === STATUS.PROGRESS) statusCls = 'row-progress';
+    else if(t.status === STATUS.COMPLETED) statusCls = 'row-completed';
+    else if(t.status === STATUS.REVIEWED) statusCls = 'row-reviewed';
+    const rowCls = (overdue ? 'is-overdue' : statusCls) + (dd===0 && !overdue ? ' is-today' : '');
+    const dueLabel = dd<0 && t.status!==STATUS.REVIEWED ? `${fmtDate(t.dueDate)} · ${Math.abs(dd)}d overdue` : fmtDate(t.dueDate);
+    return `
+    <div class="ledger-row ${rowCls}">
+      <div class="seal ${seal.cls}" title="${escapeHtml(t.status)}" style="cursor:pointer" onclick='cycleStatus(${JSON.stringify(t.id)})'>${seal.icon}</div>
+      <div>
+        <div class="cell-title">${escapeHtml(t.title)}</div>
+        ${t.notes ? `<div class="cell-sub">${escapeHtml(t.notes.slice(0,70))}${t.notes.length>70?'…':''}</div>` : ''}
+      </div>
+      <div class="cell-client">${escapeHtml(t.client)||'—'}${t.reference ? ` <span class="cell-sub">(via ${escapeHtml(t.reference)})</span>` : ''}</div>
+      <div class="cell-assignee">${escapeHtml(t.assignee)||'—'}</div>
+      <div class="cell-date cell-allotted">${t.allottedDate ? fmtDate(t.allottedDate) : '—'}</div>
+      <div class="cell-due ${dd<0 && t.status!==STATUS.REVIEWED ?'overdue-text':''}">${dueLabel}</div>
+      <div class="cell-date cell-completed">${t.completedDate ? fmtDate(t.completedDate) : '—'}</div>
+      <div class="cell-priority"><span class="priority-tag ${t.priority.toLowerCase()}">${t.priority}</span></div>
+      <div class="row-actions">
+        ${(isOwner() && t.status===STATUS.COMPLETED) ? `<button class="icon-btn" style="border-color:var(--seal-green); color:var(--seal-green);" onclick='cycleStatus(${JSON.stringify(t.id)})'>Mark Reviewed</button>` : ''}
+        <button class="icon-btn" onclick='openEditTask(${JSON.stringify(t).replace(/'/g,"&#39;")})'>Edit</button>
+        ${isOwner() ? `<button class="icon-btn" style="border-color:var(--wax-red); color:var(--wax-red);" onclick='if(confirm("Move this entry to the recycle bin?")) deleteTask(${JSON.stringify(t.id)})'>Delete</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="ledger">
+    <div class="ledger-row head">
+      <div></div><div>Task</div><div>Client / Matter</div><div>Assignee</div><div>Allotted</div><div>Due</div><div>Completed</div><div>Priority</div><div></div>
+    </div>
+    ${rows}
+  </div>`;
+}
+
+function renderCalendar(){
+  const year = calMonth.getFullYear(), month = calMonth.getMonth();
+  const monthName = calMonth.toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const tasks = filteredTasks();
+  const byDay = {};
+  tasks.forEach(t=>{
+    if(!t.dueDate) return;
+    const d = new Date(t.dueDate+'T00:00:00');
+    if(d.getFullYear()===year && d.getMonth()===month){
+      const day = d.getDate();
+      (byDay[day] = byDay[day] || []).push(t);
+    }
+  });
+  const dows = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let cells = '';
+  for(let i=0;i<firstDow;i++) cells += `<div class="cal-cell empty"></div>`;
+  const todayIso = todayStr();
+  for(let day=1; day<=daysInMonth; day++){
+    const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const items = byDay[day] || [];
+    const isToday = iso === todayIso;
+    const shown = items.slice(0,3).map(t=>{
+      const overdue = t.status!==STATUS.REVIEWED && daysDiff(t.dueDate)<0;
+      const cls = t.status===STATUS.REVIEWED ? 'done' : (overdue ? 'overdue':'');
+      return `<div class="cal-item ${cls}" title="${escapeHtml(t.title)} — ${escapeHtml(t.assignee)}" onclick='event.stopPropagation(); openEditTask(${JSON.stringify(t).replace(/'/g,"&#39;")})'>${escapeHtml(t.title)}</div>`;
+    }).join('');
+    const more = items.length>3 ? `<div class="cal-more" onclick='openDayModal(${JSON.stringify(iso)}); event.stopPropagation();'>+${items.length-3} more</div>` : '';
+    const holiday = holidayOnDay(month, day);
+    const holidayTag = holiday ? `<div class="cal-holiday" title="${escapeHtml(holiday.name)}">🇮🇳 ${escapeHtml(holiday.name)}</div>` : '';
+    cells += `<div class="cal-cell ${isToday?'is-today':''} ${holiday?'is-holiday':''}" onclick='openDayModal(${JSON.stringify(iso)})' style="cursor:${items.length?'pointer':'default'};"><div class="cal-daynum">${day}</div>${holidayTag}${shown}${more}</div>`;
+  }
+  return `
+  <div class="cal-header">
+    <div class="cal-title">${monthName}</div>
+    <div class="cal-nav">
+      <button class="btn secondary small" onclick='navMonth(-1)'>‹ Prev</button>
+      <button class="btn secondary small" onclick='navMonth(0)'>Today</button>
+      <button class="btn secondary small" onclick='navMonth(1)'>Next ›</button>
+    </div>
+  </div>
+  <div class="cal-grid">
+    ${dows.map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+    ${cells}
+  </div>`;
+}
+function openDayModal(iso){ dayModalDate = iso; render(); }
+function closeDayModal(){ dayModalDate = null; render(); }
+function renderDayModal(){
+  if(!dayModalDate) return '';
+  const tasks = filteredTasks().filter(t=>t.dueDate === dayModalDate);
+  const rows = tasks.map(t=>{
+    const seal = sealIcon(t);
+    return `<div class="ledger-row" style="grid-template-columns: 34px 1.5fr 1fr 1fr 90px; padding:10px 4px;">
+      <div class="seal ${seal.cls}" style="width:26px; height:26px; font-size:12px;">${seal.icon}</div>
+      <div class="cell-title" style="cursor:pointer;" onclick='closeDayModal(); openEditTask(${JSON.stringify(t).replace(/'/g,"&#39;")})'>${escapeHtml(t.title)}</div>
+      <div class="cell-client">${escapeHtml(t.client)||'—'}</div>
+      <div class="cell-assignee">${escapeHtml(t.assignee)||'—'}</div>
+      <div><span class="priority-tag ${t.priority.toLowerCase()}">${t.status}</span></div>
+    </div>`;
+  }).join('') || `<div class="empty-state">No tasks due on this date.</div>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeDayModal()">
+    <div class="modal" style="max-width:560px;">
+      <h3>Due ${fmtDate(dayModalDate)}</h3>
+      <div class="ledger" style="margin-bottom:14px;">${rows}</div>
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeDayModal()">Close</button>
+      </div>
+    </div>
+  </div>`;
+}
+function navMonth(dir){
+  if(dir===0){ calMonth = new Date(); calMonth.setDate(1); }
+  else calMonth.setMonth(calMonth.getMonth()+dir);
+  render();
+}
+
+function renderTaskModal(){
+  if(!editingTask) return '';
+  const t = editingTask;
+  const owner = isOwner();
+  const locked = !owner && (t.status === STATUS.COMPLETED || t.status === STATUS.REVIEWED);
+  const dis = locked ? 'disabled' : '';
+  const staffOpts = state.staff.map(s=>`<option value="${escapeHtml(s)}" ${t.assignee===s?'selected':''}>${escapeHtml(s)}</option>`).join('');
+  const clientOpts = state.clients.map(s=>`<option value="${escapeHtml(s)}" ${t.client===s?'selected':''}>${escapeHtml(s)}</option>`).join('');
+  const referenceOpts = state.references.map(s=>`<option value="${escapeHtml(s)}" ${t.reference===s?'selected':''}>${escapeHtml(s)}</option>`).join('');
+  const taskTypeOpts = state.taskTypes.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  const statusOptions = owner
+    ? [STATUS.PENDING, STATUS.PROGRESS, STATUS.COMPLETED, STATUS.REVIEWED]
+    : [STATUS.PENDING, STATUS.PROGRESS, STATUS.COMPLETED];
+  if(locked && !statusOptions.includes(t.status)) statusOptions.push(t.status);
+  const statusOptsHtml = statusOptions.map(s=>`<option ${t.status===s?'selected':''}>${s}</option>`).join('');
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal compact-modal">
+      <h3>${t.isNew ? 'New register entry' : 'Edit entry'}</h3>
+      ${locked ? `<div class="cell-sub" style="background:var(--paper-dim); border-radius:4px; padding:8px 10px; margin-bottom:10px; color:var(--wax-red);">This entry is locked — you've marked it Completed. Only the owner can make further changes until it's reviewed.</div>` : ''}
+      <div class="field">
+        <label>Task / description</label>
+        <input type="text" id="f-title" value="${escapeHtml(t.title)}" placeholder="e.g. GSTR-3B filing — March" ${dis}>
+        ${!locked && state.taskTypes.length ? `
+        <select style="margin-top:5px;" onchange="applyTaskTypeToForm(this.value); this.selectedIndex=0;">
+          <option value="">Pick from saved tasks…</option>
+          ${taskTypeOpts}
+        </select>` : ''}
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Client / matter</label>
+          <select id="f-client" ${dis}>
+            <option value="">No client</option>
+            ${clientOpts}
+          </select>
+        </div>
+        <div class="field">
+          <label>Reference</label>
+          <select id="f-reference" ${dis}>
+            <option value="">No reference</option>
+            ${referenceOpts}
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Assignee</label>
+          <select id="f-assignee" ${dis}>
+            <option value="">Unassigned</option>
+            ${staffOpts}
+          </select>
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="f-priority" ${dis}>
+            <option ${t.priority==='High'?'selected':''}>High</option>
+            <option ${t.priority==='Medium'?'selected':''}>Medium</option>
+            <option ${t.priority==='Low'?'selected':''}>Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Date allotted</label>
+          <input type="date" id="f-allotted" value="${t.allottedDate||''}" ${dis}>
+        </div>
+        <div class="field">
+          <label>Due date</label>
+          <input type="date" id="f-due" value="${t.dueDate||''}" ${dis}>
+        </div>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="f-status" ${dis}>
+          ${statusOptsHtml}
+        </select>
+        ${!owner ? `<div class="cell-sub" style="margin-top:3px;">${locked ? 'Locked until the owner reviews it.' : 'Only the owner can give final sign-off as Reviewed.'}</div>` : ''}
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Date completed</label>
+          <input type="date" id="f-completed" value="${t.completedDate||''}" ${dis}>
+          ${t.completedBy ? `<div class="cell-sub" style="margin-top:3px;">By ${escapeHtml(t.completedBy)}</div>` : ''}
+        </div>
+        <div class="field">
+          <label>Date reviewed <span style="text-transform:none; letter-spacing:0;">(owner)</span></label>
+          <input type="date" id="f-reviewed" value="${t.verifiedDate||''}" ${owner?'':'disabled'}>
+          ${t.verifiedBy ? `<div class="cell-sub" style="margin-top:3px;">By ${escapeHtml(t.verifiedBy)}</div>` : ''}
+        </div>
+      </div>
+      ${owner ? `
+      <div class="field">
+        <label>Fee to be charged</label>
+        <input type="number" id="f-fee" min="0" step="0.01" value="${t.feeAmount!==undefined && t.feeAmount!==null ? t.feeAmount : ''}" placeholder="Amount (optional)">
+      </div>` : ''}
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="f-notes" rows="2" placeholder="Optional notes" ${dis}>${escapeHtml(t.notes)}</textarea>
+      </div>
+      <div class="modal-actions">
+        <div>${!t.isNew && owner ? `<button class="btn danger" onclick='deleteTask(${JSON.stringify(t.id)})'>Delete</button>` : ''}</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn secondary" onclick="closeModal()">${locked ? 'Close' : 'Cancel'}</button>
+          ${!locked ? `<button class="btn" onclick='submitTaskForm(${JSON.stringify(t.id)})'>Save entry</button>` : ''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function submitTaskForm(id){
+  const titleVal = document.getElementById('f-title').value.trim();
+  // if this task name isn't in the master list yet, offer it for reuse next time
+  if(titleVal && !state.taskTypes.includes(titleVal)){
+    state.taskTypes.push(titleVal);
+  }
+  const feeEl = document.getElementById('f-fee');
+  const reviewedEl = document.getElementById('f-reviewed');
+  const t = {
+    id,
+    title: titleVal,
+    client: document.getElementById('f-client').value,
+    reference: document.getElementById('f-reference').value,
+    assignee: document.getElementById('f-assignee').value,
+    allottedDate: document.getElementById('f-allotted').value,
+    dueDate: document.getElementById('f-due').value,
+    completedDate: document.getElementById('f-completed').value,
+    verifiedDate: reviewedEl ? reviewedEl.value : '',
+    priority: document.getElementById('f-priority').value,
+    status: document.getElementById('f-status').value,
+    feeAmount: feeEl ? feeEl.value : '',
+    notes: document.getElementById('f-notes').value
+  };
+  saveTask(t);
+}
+
+function renderManageModal(opts){
+  // opts: { title, items, addFn, removeFn, inputId, placeholder, emptyLabel }
+  const owner = isOwner();
+  const chips = opts.items.map(s=>`<div class="staff-chip">${escapeHtml(s)}${owner ? `<button onclick='${opts.removeFn}(${JSON.stringify(s)})'>✕</button>` : ''}</div>`).join('') || `<span style="color:var(--muted); font-size:13px;">${opts.emptyLabel}</span>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>${opts.title}</h3>
+      <div class="field">
+        <label>Add new</label>
+        <input type="text" id="${opts.inputId}" placeholder="${opts.placeholder}" onkeydown="if(event.key==='Enter'){ ${opts.addFn}(this.value); this.value=''; }">
+      </div>
+      <button class="btn secondary small" onclick="const el=document.getElementById('${opts.inputId}'); ${opts.addFn}(el.value); el.value='';">Add</button>
+      <div class="staff-manage">${chips}</div>
+      ${!owner ? `<div class="cell-sub" style="margin-top:10px;">Only the owner can remove entries from this list.</div>` : ''}
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeModal()">Done</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderStaffModal(){
+  if(!showStaffModal) return '';
+  const owner = isOwner();
+  const chips = state.staff.map(s=>{
+    const hasPw = !!state.staffPasswords[s];
+    return `<div class="staff-chip">
+      ${escapeHtml(s)}
+      <span class="cell-sub" style="margin:0;">${hasPw ? '(password set)' : '(no password yet)'}</span>
+      ${owner ? `<button title="Reset password" onclick='resetStaffPassword(${JSON.stringify(s)})' style="color:var(--brass);">⟲</button>` : ''}
+      ${owner ? `<button onclick='removeStaff(${JSON.stringify(s)})'>✕</button>` : ''}
+    </div>`;
+  }).join('') || `<span style="color:var(--muted); font-size:13px;">No staff added yet.</span>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>Staff on record</h3>
+      <div class="field">
+        <label>Add new</label>
+        <input type="text" id="f-newstaff" placeholder="Full name" onkeydown="if(event.key==='Enter'){ addStaff(this.value); this.value=''; }">
+      </div>
+      <button class="btn secondary small" onclick="const el=document.getElementById('f-newstaff'); addStaff(el.value); el.value='';">Add</button>
+      <div class="staff-manage" style="flex-direction:column; align-items:stretch;">${chips}</div>
+      ${owner ? `<div class="cell-sub" style="margin-top:10px;">Tap ⟲ to reset a staff member's password if they forget it — they'll set a new one on their next login.</div>` : `<div class="cell-sub" style="margin-top:10px;">Only the owner can remove staff or reset passwords.</div>`}
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeModal()">Done</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderChangePasswordModal(){
+  if(!showChangePasswordModal) return '';
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>Change your password</h3>
+      <div class="field">
+        <label>Current password</label>
+        <input type="password" id="cp-current" placeholder="Current password">
+      </div>
+      <div class="field">
+        <label>New password</label>
+        <input type="password" id="cp-new1" placeholder="At least 4 characters">
+      </div>
+      <div class="field">
+        <label>Confirm new password</label>
+        <input type="password" id="cp-new2" placeholder="Re-enter new password" onkeydown="if(event.key==='Enter') submitChangePassword();">
+      </div>
+      ${changePasswordError ? `<div class="login-error">${escapeHtml(changePasswordError)}</div>` : ''}
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="submitChangePassword()">Update password</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderGoogleSyncModal(){
+  if(!showGoogleSyncModal) return '';
+  const connected = !!gsToken;
+  const lastSyncText = gsLastSync ? gsLastSync.toLocaleTimeString() : 'never';
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeGoogleSyncModal()">
+    <div class="modal">
+      <h3>Google Sync</h3>
+      <div class="cell-sub" style="margin-bottom:12px;">Share live data with your team through a Google Sheet. Fees stay in a separate spreadsheet that only the owner's Google account can access — Google Sheets doesn't support per-tab permissions, so a second file is the only way to keep fees private.</div>
+      <div class="field">
+        <label>Google OAuth Client ID</label>
+        <input type="text" id="gs-client-id" value="${escapeHtml(gsConfig.clientId)}" placeholder="xxxx.apps.googleusercontent.com">
+      </div>
+      <div class="field">
+        <label>Main Sheet ID <span style="text-transform:none; letter-spacing:0;">(shared with everyone)</span></label>
+        <input type="text" id="gs-main-sheet-id" value="${escapeHtml(gsConfig.mainSheetId)}" placeholder="From the sheet's URL">
+      </div>
+      <div class="field">
+        <label>Fees Sheet ID <span style="text-transform:none; letter-spacing:0;">(shared with owner only — leave blank if not using fees)</span></label>
+        <input type="text" id="gs-fees-sheet-id" value="${escapeHtml(gsConfig.feesSheetId)}" placeholder="Optional">
+      </div>
+      <button class="btn secondary small" onclick="saveGoogleSyncSettings()">Save settings</button>
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--rule);">
+        <div class="cell-sub" style="margin-bottom:8px;">
+          Status: ${connected ? `Connected · last synced ${lastSyncText}` : 'Not connected this session'}
+          ${gsConfig.feesSheetId ? `<br>Fee sheet: ${gsFeeAccessible ? 'accessible' : 'not accessible with this account (expected for staff)'}` : ''}
+          ${gsStatusMsg ? `<br><span style="color:var(--wax-red);">${escapeHtml(gsStatusMsg)}</span>` : ''}
+        </div>
+        ${connected ? `
+          <button class="btn secondary small" onclick="gsFullPull()">Pull latest now</button>
+          <button class="btn secondary small" onclick="disconnectGoogle()">Disconnect</button>
+        ` : `<button class="btn small" onclick="connectGoogle()">Connect Google Account</button>`}
+      </div>
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeGoogleSyncModal()">Close</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderRecycleBinModal(){
+  if(!showRecycleBinModal) return '';
+  if(!isOwner()){
+    return `
+    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div class="modal"><h3>Recycle Bin</h3><div class="cell-sub">Only the owner can view the recycle bin.</div>
+        <div class="modal-actions"><div></div><button class="btn" onclick="closeModal()">Close</button></div>
+      </div>
+    </div>`;
+  }
+  const items = state.deletedTasks.slice().sort((a,b)=> (b.deletedAt||'').localeCompare(a.deletedAt||''));
+  const rows = items.map(t=>`
+    <div class="ledger-row" style="grid-template-columns: 1.5fr 1fr 1fr 90px 150px; padding:10px 8px;">
+      <div>
+        <div class="cell-title">${escapeHtml(t.title)}</div>
+        <div class="cell-sub">Deleted ${t.deletedAt ? fmtDate(t.deletedAt) : ''} by ${escapeHtml(t.deletedBy||'')}</div>
+      </div>
+      <div class="cell-client">${escapeHtml(t.client)||'—'}</div>
+      <div class="cell-assignee">${escapeHtml(t.assignee)||'—'}</div>
+      <div><span class="priority-tag ${t.priority.toLowerCase()}">${t.priority}</span></div>
+      <div style="display:flex; gap:6px; justify-content:flex-end;">
+        <button class="icon-btn" style="border-color:var(--seal-green); color:var(--seal-green);" onclick='restoreTask(${JSON.stringify(t.id)})'>Restore</button>
+        <button class="icon-btn" style="border-color:var(--wax-red); color:var(--wax-red);" onclick='permanentlyDeleteTask(${JSON.stringify(t.id)})'>Delete forever</button>
+      </div>
+    </div>`).join('') || `<div class="empty-state">Recycle bin is empty.</div>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal" style="max-width:700px;">
+      <h3>Recycle Bin</h3>
+      <div class="cell-sub" style="margin-bottom:10px;">Deleted entries stay here until you restore or permanently delete them.</div>
+      <div class="ledger" style="margin-bottom:14px; max-height:50vh; overflow-y:auto;">${rows}</div>
+      <div class="modal-actions">
+        <div>${items.length ? `<button class="btn danger" onclick="emptyRecycleBin()">Empty Bin</button>` : ''}</div>
+        <button class="btn" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderReferenceModal(){
+  if(!showReferenceModal) return '';
+  const owner = isOwner();
+  const q = referenceSearchQuery.trim().toLowerCase();
+  const visibleRefs = q ? state.references.filter(c=>c.toLowerCase().includes(q)) : state.references;
+  const chips = visibleRefs.map(c=>{
+    const count = state.tasks.filter(t=>t.reference===c).length;
+    return `<div class="staff-chip">
+      ${escapeHtml(c)}
+      <span class="cell-sub" style="margin:0;">${count} task${count===1?'':'s'}</span>
+      ${owner ? `<button title="Rename" onclick='renameReference(${JSON.stringify(c)})' style="color:var(--brass);">✎</button>` : ''}
+      ${owner ? `<button title="Delete" onclick='removeReference(${JSON.stringify(c)})'>✕</button>` : ''}
+    </div>`;
+  }).join('') || `<span style="color:var(--muted); font-size:13px;">${state.references.length ? 'No references match your search.' : 'No references added yet.'}</span>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>References on record</h3>
+      <div class="cell-sub" style="margin-bottom:10px;">Track who referred each piece of work — a person, firm, or channel.</div>
+      <div class="field">
+        <label>Add new</label>
+        <input type="text" id="f-newreference" placeholder="e.g. Mr. Sharma, XYZ Bank" onkeydown="if(event.key==='Enter'){ addReference(this.value); this.value=''; }">
+      </div>
+      <button class="btn secondary small" onclick="const el=document.getElementById('f-newreference'); addReference(el.value); el.value='';">Add</button>
+      ${state.references.length > 5 ? `
+      <div class="field" style="margin-top:14px;">
+        <label>Search references</label>
+        <input type="text" value="${escapeHtml(referenceSearchQuery)}" placeholder="Type to filter…" oninput="referenceSearchQuery=this.value; render();">
+      </div>` : ''}
+      <div class="staff-manage" style="flex-direction:column; align-items:stretch; margin-top:10px;">${chips}</div>
+      ${owner ? `<div class="cell-sub" style="margin-top:10px;">✎ renames a reference everywhere it's used. A reference can only be deleted once no tasks use it.</div>` : `<div class="cell-sub" style="margin-top:10px;">Only the owner can rename or remove references.</div>`}
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeModal()">Done</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderClientModal(){
+  if(!showClientModal) return '';
+  const owner = isOwner();
+  const q = clientSearchQuery.trim().toLowerCase();
+  const visibleClients = q ? state.clients.filter(c=>c.toLowerCase().includes(q)) : state.clients;
+  const chips = visibleClients.map(c=>{
+    const count = state.tasks.filter(t=>t.client===c).length;
+    return `<div class="staff-chip">
+      ${escapeHtml(c)}
+      <span class="cell-sub" style="margin:0;">${count} task${count===1?'':'s'}</span>
+      ${owner ? `<button title="Rename" onclick='renameClient(${JSON.stringify(c)})' style="color:var(--brass);">✎</button>` : ''}
+      ${owner ? `<button title="Delete" onclick='removeClient(${JSON.stringify(c)})'>✕</button>` : ''}
+    </div>`;
+  }).join('') || `<span style="color:var(--muted); font-size:13px;">${state.clients.length ? 'No clients match your search.' : 'No clients added yet.'}</span>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>Clients on record</h3>
+      <div class="field">
+        <label>Add new</label>
+        <input type="text" id="f-newclient" placeholder="Client / firm name" onkeydown="if(event.key==='Enter'){ addClient(this.value); this.value=''; }">
+      </div>
+      <button class="btn secondary small" onclick="const el=document.getElementById('f-newclient'); addClient(el.value); el.value='';">Add</button>
+      ${state.clients.length > 5 ? `
+      <div class="field" style="margin-top:14px;">
+        <label>Search clients</label>
+        <input type="text" value="${escapeHtml(clientSearchQuery)}" placeholder="Type to filter…" oninput="clientSearchQuery=this.value; render();">
+      </div>` : ''}
+      <div class="staff-manage" style="flex-direction:column; align-items:stretch; margin-top:10px;">${chips}</div>
+      ${owner ? `<div class="cell-sub" style="margin-top:10px;">✎ renames a client everywhere it's used. A client can only be deleted once no tasks reference it.</div>` : `<div class="cell-sub" style="margin-top:10px;">Only the owner can rename or remove clients.</div>`}
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeModal()">Done</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderTaskTypeModal(){
+  if(!showTaskTypeModal) return '';
+  const owner = isOwner();
+  const q = taskTypeSearchQuery.trim().toLowerCase();
+  const visibleTypes = q ? state.taskTypes.filter(s=>s.toLowerCase().includes(q)) : state.taskTypes;
+  const chips = visibleTypes.map(s=>`<div class="staff-chip">${escapeHtml(s)}${owner ? `<button onclick='removeTaskType(${JSON.stringify(s)})'>✕</button>` : ''}</div>`).join('') || `<span style="color:var(--muted); font-size:13px;">${state.taskTypes.length ? 'No saved tasks match your search.' : 'No saved tasks yet.'}</span>`;
+  return `
+  <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>Saved tasks</h3>
+      <div class="field">
+        <label>Add new</label>
+        <input type="text" id="f-newtasktype" placeholder="e.g. GSTR-3B Filing" onkeydown="if(event.key==='Enter'){ addTaskType(this.value); this.value=''; }">
+      </div>
+      <button class="btn secondary small" onclick="const el=document.getElementById('f-newtasktype'); addTaskType(el.value); el.value='';">Add</button>
+      ${state.taskTypes.length > 5 ? `
+      <div class="field" style="margin-top:14px;">
+        <label>Search saved tasks</label>
+        <input type="text" value="${escapeHtml(taskTypeSearchQuery)}" placeholder="Type to filter…" oninput="taskTypeSearchQuery=this.value; render();">
+      </div>` : ''}
+      <div class="staff-manage" style="margin-top:10px;">${chips}</div>
+      ${!owner ? `<div class="cell-sub" style="margin-top:10px;">Only the owner can remove entries from this list.</div>` : ''}
+      <div class="modal-actions">
+        <div></div>
+        <button class="btn" onclick="closeModal()">Done</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSidebar(){
+  const owner = isOwner();
+  return `
+  <nav class="sidebar">
+    <button class="btn secondary" onclick="showStaffModal=true; render()">Staff</button>
+    <button class="btn secondary" onclick="showClientModal=true; render()">Clients</button>
+    <button class="btn secondary" onclick="showReferenceModal=true; render()">References</button>
+    ${owner ? `<button class="btn secondary" onclick="showRecycleBinModal=true; render()">Recycle Bin${state.deletedTasks.length ? ` (${state.deletedTasks.length})` : ''}</button>` : ''}
+    <div class="sidebar-divider">Multi-user sync</div>
+    <button class="btn secondary" onclick="openGoogleSyncModal()">Google Sync${gsToken ? ' ✓' : ''}</button>
+    <button class="btn secondary" onclick="showTaskTypeModal=true; render()">Tasks</button>
+    <button class="btn secondary" onclick="exportExcel()">Export to Excel</button>
+    <div class="sidebar-divider">Bulk import</div>
+    <button class="btn secondary" onclick="downloadClientTemplate()">Client Template</button>
+    <button class="btn secondary" onclick="document.getElementById('import-clients-file').click()">Import Clients</button>
+    <input type="file" id="import-clients-file" accept=".csv,text/csv" style="display:none" onchange="if(this.files[0]) importClientsCsv(this.files[0]); this.value='';">
+    <button class="btn secondary" onclick="downloadReferenceTemplate()">Reference Template</button>
+    <button class="btn secondary" onclick="document.getElementById('import-references-file').click()">Import References</button>
+    <input type="file" id="import-references-file" accept=".csv,text/csv" style="display:none" onchange="if(this.files[0]) importReferencesCsv(this.files[0]); this.value='';">
+    <button class="btn secondary" onclick="downloadTaskNameTemplate()">Task Name Template</button>
+    <button class="btn secondary" onclick="document.getElementById('import-tasknames-file').click()">Import Task Names</button>
+    <input type="file" id="import-tasknames-file" accept=".csv,text/csv" style="display:none" onchange="if(this.files[0]) importTaskNamesCsv(this.files[0]); this.value='';">
+    <button class="btn secondary" onclick="downloadTaskTemplate()">Full Task Entry Template</button>
+    <button class="btn secondary" onclick="document.getElementById('import-tasks-file').click()">Import Task Entries</button>
+    <input type="file" id="import-tasks-file" accept=".csv,text/csv" style="display:none" onchange="if(this.files[0]) importTasksCsv(this.files[0]); this.value='';">
+    <div class="sidebar-divider">Backup</div>
+    <button class="btn secondary" onclick="exportBackup()">Export Backup</button>
+    ${owner ? `<button class="btn secondary" onclick="document.getElementById('import-file').click()">Import Backup</button>
+    <input type="file" id="import-file" accept="application/json" style="display:none" onchange="if(this.files[0]) importBackup(this.files[0]); this.value='';">` : ''}
+  </nav>`;
+}
+
+function render(){
+  const fab = document.getElementById('fab-btn');
+  if(fab) fab.style.display = session ? '' : 'none';
+  if(!session){
+    app.innerHTML = renderLoginGate();
+    return;
+  }
+  app.innerHTML = `
+    <div class="app-shell">
+      ${renderSidebar()}
+      <div class="main-col">
+        <div class="spine">
+          <div>
+            <div class="spine-title">${escapeHtml(state.firmName || 'Register')} <span class="no">Office Workflow</span>${isOwner() ? `<button class="icon-btn" style="margin-left:10px; vertical-align:middle;" onclick="renameFirm()" title="Edit firm name">✎</button>` : ''}</div>
+            <div class="spine-sub">Entries logged: ${state.tasks.length} · Staff: ${state.staff.length} · Clients: ${state.clients.length}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="today-pill">${fmtDate(todayStr())}</div>
+            <div style="font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size:10.5px; color:var(--muted-on-header); margin-top:6px;">
+              ${gsToken ? `Google Sync: connected${gsSyncing ? ' · syncing…' : (gsLastSync ? ' · synced ' + gsLastSync.toLocaleTimeString() : '')}` : (gsConfig.connected ? `Google Sync: <a href="#" onclick="openGoogleSyncModal(); return false;" style="color:var(--brass);">click to reconnect</a>` : (storageMode==='shared' ? 'Saving to shared office register' : 'Saving to this browser only'))}
+            </div>
+            <div style="font-family:'SFMono-Regular', Consolas, Menlo, monospace; font-size:10.5px; color:var(--brass); margin-top:4px; display:flex; gap:10px; align-items:center; justify-content:flex-end; flex-wrap:wrap;">
+              <span>Signed in: ${escapeHtml(session.name)} (${session.role==='owner'?'Owner':'Staff'})</span>
+              <a href="#" onclick="openChangePasswordModal(); return false;" style="color:var(--muted-on-header);">Change password</a>
+              <button class="btn danger small" onclick="signOut()">Sign Out</button>
+            </div>
+          </div>
+        </div>
+        ${renderStats()}
+        <div class="tabs">
+          <button class="tab ${view==='list'?'active':''}" onclick="view='list'; render()">List</button>
+          <button class="tab ${view==='calendar'?'active':''}" onclick="view='calendar'; render()">Calendar</button>
+        </div>
+        ${renderToolbar()}
+        ${view==='list' ? renderLedger() : renderCalendar()}
+      </div>
+    </div>
+    ${renderTaskModal()}
+    ${renderStaffModal()}
+    ${renderClientModal()}
+    ${renderReferenceModal()}
+    ${renderRecycleBinModal()}
+    ${renderGoogleSyncModal()}
+    ${renderTaskTypeModal()}
+    ${renderChangePasswordModal()}
+    ${renderDayModal()}
+  `;
+}
+
+// expose functions used in inline handlers
+Object.assign(window, { openNewTask, openEditTask, closeModal, saveTask, deleteTask, cycleStatus, addStaff, removeStaff, addClient, removeClient, addTaskType, removeTaskType, applyTaskTypeToForm, submitTaskForm, navMonth, filters, render, exportBackup, importBackup, exportExcel, showLogin, submitOwnerSetup, submitOwnerLogin, submitStaffLogin, submitStaffPasswordLogin, submitStaffPasswordSetup, logout, signOut, openChangePasswordModal, closeChangePasswordModal, submitChangePassword, resetStaffPassword, downloadClientTemplate, downloadTaskTemplate, downloadTaskNameTemplate, downloadReferenceTemplate, importClientsCsv, importTasksCsv, importTaskNamesCsv, importReferencesCsv, openDayModal, closeDayModal, renameClient, renameFirm, addReference, removeReference, renameReference, restoreTask, permanentlyDeleteTask, emptyRecycleBin, openGoogleSyncModal, closeGoogleSyncModal, saveGoogleSyncSettings, connectGoogle, disconnectGoogle, gsFullPull });
+
+loadData();
+
+// Periodically pull the latest data from Google Sheets so other people's
+// changes show up without a manual refresh. Skipped while any modal is open
+// so it doesn't yank the screen out from under an active edit.
+setInterval(()=>{
+  if(!gsToken || gsSyncing) return;
+  const modalOpen = editingTask || showStaffModal || showClientModal || showReferenceModal || showTaskTypeModal || showChangePasswordModal || showRecycleBinModal || showGoogleSyncModal;
+  if(modalOpen) return;
+  gsFullPull();
+}, 25000);
+</script>
+</body>
+</html>
